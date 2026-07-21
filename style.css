@@ -1,0 +1,42 @@
+:root{
+  --bg: #191c1b;
+  --panel: #232725;
+  --line: #3a403c;
+  --paper: #eee9de;
+  --paper-dim: #a9a79c;
+  --orange: #e8871e;
+  --mono: 'IBM Plex Mono', monospace;
+  --display: 'Oswald', sans-serif;
+  --body: 'Inter', sans-serif;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--bg); color:var(--paper); font-family:var(--body);
+  -webkit-font-smoothing:antialiased; min-height:100vh;
+}
+header{
+  background:var(--panel); border-bottom:2px solid var(--orange); padding:14px 16px;
+}
+.brand{font-family:var(--display); font-weight:700; font-size:20px;}
+.brand span{color:var(--orange);}
+.back-link{
+  display:inline-block; margin-top:8px; color:var(--orange); text-decoration:none;
+  font-family:var(--mono); font-size:12px; letter-spacing:0.5px;
+}
+main{max-width:640px; margin:0 auto; padding:24px 16px 60px;}
+h1{font-family:var(--display); font-size:24px; font-weight:600; margin:0 0 18px;}
+h2{font-family:var(--display); font-size:16px; font-weight:600; color:var(--orange); margin:26px 0 8px;}
+p, li{font-size:14px; line-height:1.65; color:var(--paper-dim);}
+a{color:var(--orange);}
+.updated{
+  font-family:var(--mono); font-size:11px; color:var(--paper-dim); letter-spacing:0.5px;
+  margin-bottom:22px; display:block;
+}
+.contact-box{
+  background:var(--panel); border:1px solid var(--line); border-radius:2px; padding:16px;
+  margin-top:16px;
+}
+footer{
+  max-width:640px; margin:20px auto 0; padding:18px 16px 30px; border-top:1px solid var(--line);
+  text-align:center; font-family:var(--mono); font-size:11px; color:var(--paper-dim); opacity:0.7;
+}

@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>MECA_IA — Assistant Technique en Mécanique</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#191c1b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MECA_IA">
+<meta name="description" content="Diagnostic et réparation guidée pour voitures et motos, hors-ligne, sans mécanicien.">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- Google AdSense : nouveau compte, client ca-pub-1725688160453985 -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1725688160453985" crossorigin="anonymous"></script>
+
+<!-- KKiaPay (paiement Mobile Money / carte, pour le Premium) : 1b1296ecfbd502c85b0b5e7600f5b416b0947a63 -->
+<script src="https://cdn.kkiapay.me/k.js"></script>
+<style>
+  :root{
+    --bg: #191c1b;
+    --panel: #232725;
+    --panel-raised: #2b302d;
+    --line: #3a403c;
+    --paper: #eee9de;
+    --paper-dim: #a9a79c;
+    --orange: #e8871e;
+    --orange-dim: #7a4c1c;
+    --danger: #d64545;
+    --moyen: #e8871e;
+    --faible: #6b9080;
+    --mono: 'IBM Plex Mono', monospace;
+    --display: 'Oswald', sans-serif;
+    --body: 'Inter', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--paper);
+    font-family:var(--body);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  /* subtle diagonal hazard texture in header */
+  header{
+    position:sticky; top:0; z-index:10;
+    background:
+      repeating-linear-gradient(135deg, transparent 0 18px, rgba(232,135,30,0.06) 18px 20px),
+      var(--panel);
+    border-bottom:2px solid var(--orange);
+    padding:14px 16px 12px;
+  }
+  .brand{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; justify-content:space-between;}
+  .brand-left{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;}
+  .brand-mark{
+    font-family:var(--display); font-weight:700; font-size:22px; letter-spacing:0.5px;
+    color:var(--paper);
+  }
+  .brand-mark span{color:var(--orange);}
+  .brand-sub{
+    font-family:var(--mono); font-size:10px; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--paper-dim);
+  }
+  #installBtn{
+    display:none; align-items:center; gap:6px; font-family:var(--mono); font-size:11px;
+    letter-spacing:0.5px; text-transform:uppercase; color:#191c1b; background:var(--orange);
+    border:none; border-radius:2px; padding:7px 11px; cursor:pointer; flex:none;
+  }
+  #installBtn.visible{display:inline-flex;}
+  #offlineBadge{
+    display:none; font-family:var(--mono); font-size:9px; letter-spacing:0.5px; text-transform:uppercase;
+    color:var(--faible); border:1px solid var(--faible); border-radius:2px; padding:3px 7px; margin-top:8px;
+  }
+  #offlineBadge.visible{display:inline-block;}
+
+  /* Emplacements publicitaires */
+  .ad-slot{
+    margin:14px 0; padding:10px; background:var(--panel); border:1px dashed var(--line);
+    border-radius:2px; text-align:center; min-height:90px; display:flex; align-items:center;
+    justify-content:center; overflow:hidden;
+  }
+  .ad-slot.hidden-premium{display:none;}
+  .ad-slot-label{
+    position:absolute; font-family:var(--mono); font-size:9px; color:var(--paper-dim);
+    letter-spacing:1px; text-transform:uppercase; margin-top:-38px;
+  }
+
+  /* Bandeau premium */
+  .premium-banner{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:linear-gradient(135deg, rgba(232,135,30,0.12), transparent);
+    border:1px solid var(--orange-dim); border-radius:2px; padding:10px 12px; margin:10px 0 4px;
+  }
+  .premium-banner.hidden-premium{display:none;}
+  .premium-banner-text{font-size:12px; line-height:1.4;}
+  .premium-banner-text b{color:var(--orange);}
+  .premium-btn{
+    font-family:var(--mono); font-size:11px; letter-spacing:0.5px; text-transform:uppercase;
+    background:var(--orange); color:#191c1b; border:none; border-radius:2px; padding:7px 10px;
+    cursor:pointer; flex:none;
+  }
+  .searchwrap{margin-top:12px; position:relative;}
+  #search{
+    width:100%; padding:12px 14px; font-size:15px; font-family:var(--body);
+    background:var(--bg); border:1px solid var(--line); border-radius:2px;
+    color:var(--paper); outline:none;
+  }
+  #search:focus{border-color:var(--orange);}
+  #search::placeholder{color:var(--paper-dim);}
+  .filters{display:flex; gap:6px; margin-top:10px; overflow-x:auto; padding-bottom:2px;}
+  .chip{
+    flex:none; font-family:var(--mono); font-size:11px; letter-spacing:0.5px;
+    padding:6px 10px; border:1px solid var(--line); border-radius:2px;
+    color:var(--paper-dim); background:transparent; cursor:pointer; white-space:nowrap;
+  }
+  .chip.active{border-color:var(--orange); color:var(--orange); background:rgba(232,135,30,0.08);}
+  .catrow{display:flex; gap:6px; margin-top:8px; overflow-x:auto; padding-bottom:4px;}
+
+  main{padding:14px 16px 80px; max-width:640px; margin:0 auto;}
+  .count{font-family:var(--mono); font-size:11px; color:var(--paper-dim); margin:6px 0 12px; letter-spacing:0.5px;}
+
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--orange-dim);
+    border-radius:2px; padding:12px 12px 12px 14px; margin-bottom:10px; cursor:pointer;
+    transition:border-color .15s;
+  }
+  .card:active{border-left-color:var(--orange);}
+  .card-top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+  .card-id{font-family:var(--mono); font-size:10px; color:var(--paper-dim); letter-spacing:1px;}
+  .card-title{font-size:15px; font-weight:600; margin:4px 0 6px; line-height:1.35;}
+  .card-meta{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+  .tag{
+    font-family:var(--mono); font-size:10px; letter-spacing:0.5px; text-transform:uppercase;
+    padding:2px 7px; border:1px solid var(--line); border-radius:2px; color:var(--paper-dim);
+  }
+  .gauge{display:flex; align-items:center; gap:5px; flex:none;}
+  .gauge-dot{width:8px; height:8px; border-radius:50%;}
+  .gauge-label{font-family:var(--mono); font-size:9px; letter-spacing:0.5px; text-transform:uppercase; color:var(--paper-dim);}
+  .g-élevée .gauge-dot{background:var(--danger); box-shadow:0 0 6px var(--danger);}
+  .g-moyenne .gauge-dot{background:var(--moyen);}
+  .g-faible .gauge-dot{background:var(--faible);}
+
+  .empty{padding:40px 10px; text-align:center; color:var(--paper-dim); font-family:var(--mono); font-size:12px; line-height:1.6;}
+
+  /* Detail view */
+  #detail{display:none;}
+  #detail.open{display:block;}
+  #list-view.hidden{display:none;}
+  .back-btn{
+    display:inline-flex; align-items:center; gap:6px; background:none; border:none;
+    color:var(--orange); font-family:var(--mono); font-size:12px; letter-spacing:0.5px;
+    cursor:pointer; padding:8px 0; margin-bottom:6px;
+  }
+  .detail-head{border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:16px;}
+  .detail-id{font-family:var(--mono); font-size:11px; color:var(--paper-dim); letter-spacing:1px;}
+  .detail-title{font-family:var(--display); font-size:22px; font-weight:600; line-height:1.25; margin:6px 0 10px;}
+  .detail-meta{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+
+  .section-label{
+    font-family:var(--mono); font-size:11px; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--orange); margin:20px 0 10px; display:flex; align-items:center; gap:8px;
+  }
+  .section-label::after{content:''; flex:1; height:1px; background:var(--line);}
+
+  .cause-box{
+    background:var(--panel); border:1px solid var(--line); border-radius:2px; padding:12px 14px;
+    font-size:14px; line-height:1.5;
+  }
+
+  .tag-premium{
+    color:var(--orange); border-color:var(--orange-dim); background:rgba(232,135,30,0.08);
+  }
+
+  .locked-box{
+    margin-top:16px; padding:22px 16px; text-align:center;
+    background:var(--panel); border:1px dashed var(--orange-dim); border-radius:4px;
+  }
+  .locked-title{font-family:var(--display); font-size:17px; font-weight:600; color:var(--orange); margin-bottom:8px;}
+  .locked-box p{font-size:13px; line-height:1.6; margin:0 0 16px;}
+  .locked-box .premium-btn{position:static;}
+
+  .tools-list{display:flex; flex-wrap:wrap; gap:8px;}
+  .tool-chip{
+    background:var(--panel-raised); border:1px solid var(--line); border-radius:2px;
+    padding:7px 10px; font-size:13px; display:flex; align-items:center; gap:6px;
+  }
+  .tool-chip::before{content:'⚙'; color:var(--orange); font-size:12px;}
+
+  .steps{list-style:none; margin:0; padding:0; counter-reset:step;}
+  .step{
+    counter-increment:step; display:flex; gap:12px; padding:10px 0;
+    border-bottom:1px solid var(--line); align-items:flex-start;
+  }
+  .step:last-child{border-bottom:none;}
+  .step-num{
+    font-family:var(--mono); font-weight:700; font-size:13px; color:var(--bg);
+    background:var(--paper-dim); min-width:24px; height:24px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; flex:none; margin-top:1px;
+    transition:background .15s, color .15s;
+  }
+  .step.done .step-num{background:var(--faible); color:var(--bg);}
+  .step.done .step-text{color:var(--paper-dim); text-decoration:line-through;}
+  .step-text{font-size:14px; line-height:1.45; flex:1; cursor:pointer;}
+  .step input[type=checkbox]{display:none;}
+
+  .video-box{
+    background:var(--panel); border:1px dashed var(--line); border-radius:2px;
+    padding:16px; text-align:center; font-size:13px; color:var(--paper-dim);
+  }
+  .video-box iframe{width:100%; aspect-ratio:16/9; border:none; border-radius:2px;}
+  .video-link-row{display:flex; gap:8px; margin-top:10px;}
+  .video-link-row input{
+    flex:1; padding:8px 10px; background:var(--bg); border:1px solid var(--line);
+    color:var(--paper); border-radius:2px; font-size:12px; font-family:var(--mono);
+  }
+  .video-link-row button{
+    padding:8px 12px; background:var(--orange); border:none; color:#191c1b;
+    font-weight:600; border-radius:2px; cursor:pointer; font-size:12px;
+  }
+
+  .progress-bar{height:4px; background:var(--line); border-radius:2px; overflow:hidden; margin-top:10px;}
+  .progress-fill{height:100%; background:var(--orange); width:0%; transition:width .25s;}
+
+  /* Intro éditoriale */
+  .intro{padding:4px 2px 16px;}
+  .intro-title{
+    font-family:var(--display); font-size:22px; font-weight:600; line-height:1.3;
+    margin:0 0 10px; color:var(--paper);
+  }
+  .intro-text{
+    font-size:14px; line-height:1.6; color:var(--paper-dim); margin:0;
+  }
+
+  /* Footer */
+  .site-footer{
+    max-width:640px; margin:20px auto 0; padding:18px 16px 30px;
+    border-top:1px solid var(--line); text-align:center;
+  }
+  .footer-links{display:flex; justify-content:center; gap:18px; flex-wrap:wrap; margin-bottom:10px;}
+  .footer-links a{
+    color:var(--paper-dim); text-decoration:none; font-family:var(--mono);
+    font-size:11px; letter-spacing:0.5px; text-transform:uppercase;
+  }
+  .footer-links a:hover{color:var(--orange);}
+  .footer-copy{font-size:11px; color:var(--paper-dim); opacity:0.7;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-left">
+      <span class="brand-mark">MECA<span>_</span>IA</span>
+      <span class="brand-sub">Assistant Technique en Mécanique</span>
+    </div>
+    <button id="installBtn">📲 Installer</button>
+  </div>
+  <div id="offlineBadge">Mode hors-ligne</div>
+  <div class="searchwrap">
+    <input id="search" type="text" placeholder="Décris ta panne : bruit, fumée, voyant, vibration…" autocomplete="off">
+  </div>
+  <div class="filters">
+    <button class="chip active" data-vehicule="tous">Tous</button>
+    <button class="chip" data-vehicule="voiture">🚗 Voiture</button>
+    <button class="chip" data-vehicule="moto">🏍 Moto</button>
+  </div>
+  <div class="catrow" id="catrow"></div>
+</header>
+
+<main>
+  <div id="list-view">
+    <section class="intro">
+      <h1 class="intro-title">Réparez vous-même votre voiture ou votre moto</h1>
+      <p class="intro-text">
+        MECA_IA est un guide de diagnostic et de réparation pensé pour les conducteurs débutants au Bénin
+        et en Afrique francophone. Décrivez simplement ce qui ne va pas — un bruit, une fumée, un voyant allumé,
+        une vibration — et l'application identifie la panne la plus probable parmi 50 problèmes courants
+        de mécanique auto et moto. Chaque fiche indique la cause probable, la liste précise des outils
+        nécessaires, des étapes de réparation détaillées à cocher une par une, et une vidéo tutoriel pour
+        suivre le geste en pratique. L'application fonctionne aussi hors connexion, une fois installée,
+        ce qui est utile en atelier ou en zone à faible réseau.
+      </p>
+    </section>
+
+    <div class="premium-banner" id="premiumBanner">
+      <div class="premium-banner-text">⭐ <b>MECA_IA Premium</b> — sans pub, contenu complet.</div>
+      <button class="premium-btn" onclick="goPremium()">Découvrir</button>
+    </div>
+    <div class="premium-banner" id="renewalBanner" style="display:none;">
+      <div class="premium-banner-text">⭐ <b>Premium actif</b> — <span id="daysLeftText"></span></div>
+      <button class="premium-btn" onclick="goPremium()">Renouveler</button>
+    </div>
+    <div class="count" id="count"></div>
+    <div class="ad-slot" id="adSlotList">
+      <ins class="adsbygoogle" style="display:block;width:100%"
+           data-ad-client="ca-pub-1725688160453985"
+           data-ad-slot="0000000000"
+           data-ad-format="auto"
+           data-full-width-responsive="true"></ins>
+    </div>
+    <div id="results"></div>
+  </div>
+
+  <div id="detail">
+    <button class="back-btn" onclick="closeDetail()">← Retour à la liste</button>
+    <div id="detail-content"></div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-links">
+    <a href="a-propos.html">À propos</a>
+    <a href="confidentialite.html">Confidentialité</a>
+    <a href="contact.html">Contact</a>
+  </div>
+  <div class="footer-copy">MECA_IA — Assistant Technique en Mécanique · Bénin</div>
+</footer>
+
+<script>
+const PANNES = [{"id": "F01", "symptome": "Grincement ou sifflement au freinage", "motsClefs": ["grincement", "sifflement", "frein", "bruit freinage"], "categorie": "Freins", "vehicule": ["voiture", "moto"], "causeProbable": "Plaquettes de frein usées (témoin d'usure qui frotte)", "gravite": "moyenne", "outils": ["Clé mixte 10-13mm", "Cric", "Chandelles", "Pince à écarter les pistons", "Gants"], "etapes": ["Sécuriser le véhicule et lever la roue concernée", "Retirer la roue", "Démonter l'étrier de frein (2 boulons)", "Sortir les anciennes plaquettes", "Écarter les pistons de l'étrier avec la pince", "Installer les nouvelles plaquettes", "Remonter l'étrier et la roue", "Pomper la pédale/levier avant de rouler"], "videoUrl": "https://www.youtube.com/watch?v=HeOFaX4V8B0", "premium": false}, {"id": "F02", "symptome": "Pédale ou levier de frein mou/spongieux", "motsClefs": ["pédale molle", "levier mou", "frein spongieux"], "categorie": "Freins", "vehicule": ["voiture", "moto"], "causeProbable": "Présence d'air dans le circuit de freinage (à purger)", "gravite": "élevée", "outils": ["Clé à purge 8-10mm", "Tuyau transparent", "Bocal", "Liquide de frein DOT4"], "etapes": ["Vérifier le niveau de liquide de frein et compléter", "Poser le tuyau sur la vis de purge de l'étrier le plus éloigné", "Faire pomper une personne la pédale/levier", "Ouvrir la vis de purge pendant l'appui, refermer avant relâchement", "Répéter jusqu'à ce qu'il n'y ait plus de bulles", "Refaire l'opération sur chaque roue", "Vérifier la fermeté de la pédale/levier"], "videoUrl": "https://www.youtube.com/watch?v=NcCWVrDc0x8", "premium": false}, {"id": "F03", "symptome": "Le véhicule tire d'un côté au freinage", "motsClefs": ["tire à droite", "tire à gauche", "freinage déséquilibré"], "categorie": "Freins", "vehicule": ["voiture"], "causeProbable": "Étrier grippé d'un côté ou plaquettes usées inégalement", "gravite": "moyenne", "outils": ["Clé mixte", "Cric", "Chandelles", "Graisse spéciale frein"], "etapes": ["Lever le véhicule et retirer les deux roues avant", "Comparer l'état des plaquettes gauche/droite", "Vérifier que le piston de l'étrier coulisse librement", "Nettoyer et graisser les axes de coulissement de l'étrier", "Remplacer les plaquettes si usure inégale", "Remonter et tester en roulant à faible vitesse"], "videoUrl": "https://www.youtube.com/watch?v=HeOFaX4V8B0", "premium": true}, {"id": "F04", "symptome": "Frein à main/frein de stationnement inefficace", "motsClefs": ["frein à main", "frein de parking", "ne tient pas"], "categorie": "Freins", "vehicule": ["voiture"], "causeProbable": "Câble détendu ou mâchoires de frein usées", "gravite": "moyenne", "outils": ["Clé à cliquet", "Cric", "Chandelles"], "etapes": ["Lever l'arrière du véhicule", "Localiser le mécanisme de réglage du câble (sous le véhicule ou dans l'habitacle)", "Resserrer l'écrou de réglage progressivement", "Vérifier que les roues arrière tournent librement quand relâché", "Tester que le frein tient bien en pente"], "videoUrl": "https://www.youtube.com/watch?v=ulRm9CRxsD4", "premium": true}, {"id": "F05", "symptome": "Vibration dans la pédale de frein au freinage", "motsClefs": ["vibration pédale", "à-coups freinage"], "categorie": "Freins", "vehicule": ["voiture"], "causeProbable": "Disques de frein voilés ou usés de manière irrégulière", "gravite": "moyenne", "outils": ["Clé à roue", "Cric", "Chandelles", "Pied à coulisse"], "etapes": ["Lever le véhicule et retirer la roue", "Inspecter visuellement le disque (traces, rayures profondes)", "Mesurer l'épaisseur du disque et comparer au minimum constructeur", "Remplacer le disque si voilé ou trop fin", "Remonter la roue et resserrer au couple"], "videoUrl": "https://www.youtube.com/watch?v=HeOFaX4V8B0", "premium": true}, {"id": "F06", "symptome": "Bruit métallique fort type métal sur métal au freinage", "motsClefs": ["bruit métallique frein", "métal sur métal"], "categorie": "Freins", "vehicule": ["voiture", "moto"], "causeProbable": "Plaquettes complètement usées, disque en contact direct avec le support métallique", "gravite": "élevée", "outils": ["Clé mixte", "Cric", "Chandelles", "Plaquettes neuves"], "etapes": ["Arrêter de rouler avec ce véhicule immédiatement, danger", "Lever le véhicule et retirer la roue", "Démonter l'étrier et inspecter le disque (rayures profondes probables)", "Remplacer plaquettes ET disque si rayé", "Remonter et purger si nécessaire", "Rouler prudemment les premiers kilomètres pour roder"], "videoUrl": "https://www.youtube.com/watch?v=HeOFaX4V8B0", "premium": false}, {"id": "M01", "symptome": "Le moteur ne démarre pas, pas de bruit du tout", "motsClefs": ["ne démarre pas", "rien ne se passe", "silence total"], "categorie": "Moteur", "vehicule": ["voiture", "moto"], "causeProbable": "Batterie déchargée ou mauvais contact des cosses", "gravite": "moyenne", "outils": ["Clé plate 10mm", "Multimètre", "Câbles de démarrage"], "etapes": ["Vérifier les voyants du tableau de bord s'allument", "Contrôler la tension de la batterie au multimètre (doit être proche de 12.6V)", "Nettoyer et resserrer les cosses de batterie", "Essayer un démarrage avec câbles depuis un autre véhicule", "Si ça redémarre, prévoir de recharger ou remplacer la batterie"], "videoUrl": "https://www.youtube.com/watch?v=0yY7MPGsynI", "premium": false}, {"id": "M02", "symptome": "Le moteur tourne mais ne démarre pas (démarreur tourne)", "motsClefs": ["démarreur tourne", "ne démarre pas", "tourne sans démarrer"], "categorie": "Moteur", "vehicule": ["voiture", "moto"], "causeProbable": "Panne d'alimentation en carburant ou absence d'étincelle (bougies/allumage)", "gravite": "moyenne", "outils": ["Clé à bougie", "Tournevis", "Lampe témoin ou testeur d'étincelle"], "etapes": ["Vérifier le niveau de carburant", "Retirer une bougie et vérifier son état (encrassée, humide, sèche)", "Tester la présence d'étincelle en reliant la bougie à la masse", "Si pas d'étincelle : vérifier bobine/module d'allumage", "Si étincelle mais pas d'essence : vérifier pompe à carburant/filtre", "Nettoyer ou remplacer la bougie si encrassée"], "videoUrl": "https://www.youtube.com/watch?v=0yY7MPGsynI", "premium": false}, {"id": "M03", "symptome": "Le moteur cale au ralenti", "motsClefs": ["cale au ralenti", "s'arrête au ralenti", "moteur meurt"], "categorie": "Moteur", "vehicule": ["voiture", "moto"], "causeProbable": "Ralenti mal réglé ou filtre à air encrassé", "gravite": "faible", "outils": ["Tournevis plat", "Clé à molette"], "etapes": ["Vérifier et nettoyer/remplacer le filtre à air", "Localiser la vis de réglage du ralenti (carburateur ou boîtier papillon)", "Ajuster progressivement la vis de richesse/ralenti", "Faire chauffer le moteur puis réajuster à chaud", "Vérifier la stabilité du ralenti sur plusieurs minutes"], "videoUrl": "https://www.youtube.com/watch?v=lF1mflBVbTU", "premium": true}, {"id": "M04", "symptome": "Fumée blanche à l'échappement", "motsClefs": ["fumée blanche", "fumée moteur"], "categorie": "Moteur", "vehicule": ["voiture", "moto"], "causeProbable": "Liquide de refroidissement qui brûle (joint de culasse suspect) ou simple condensation", "gravite": "élevée", "outils": ["Aucun outil spécifique pour le diagnostic initial"], "etapes": ["Observer si la fumée diminue après quelques minutes (condensation normale) ou persiste", "Vérifier le niveau de liquide de refroidissement", "Sentir l'odeur : sucrée = liquide de refroidissement qui brûle", "Vérifier la présence de bulles dans le vase d'expansion moteur tournant (signe de joint de culasse)", "Si persistant : consulter un mécanicien professionnel rapidement, ne pas continuer à rouler"], "videoUrl": "https://www.youtube.com/watch?v=i7j676H-e98", "premium": false}, {"id": "M05", "symptome": "Fumée noire à l'échappement", "motsClefs": ["fumée noire", "fumée épaisse"], "categorie": "Moteur", "vehicule": ["voiture", "moto"], "causeProbable": "Mélange trop riche en carburant (filtre à air bouché ou injecteur défaillant)", "gravite": "moyenne", "outils": ["Clé pour collier de filtre à air"], "etapes": ["Vérifier et nettoyer/remplacer le filtre à air", "Vérifier le fonctionnement du starter (ne doit pas rester enclenché)", "Contrôler l'état des bougies (noires et humides = mélange trop riche)", "Faire vérifier l'injection si le problème persiste"], "videoUrl": "https://www.youtube.com/watch?v=i7j676H-e98", "premium": true}, {"id": "M06", "symptome": "Fumée bleue à l'échappement", "motsClefs": ["fumée bleue", "brûle de l'huile"], "categorie": "Moteur", "vehicule": ["voiture", "moto"], "causeProbable": "Consommation d'huile moteur (segments ou joints spi usés)", "gravite": "élevée", "outils": ["Jauge à huile"], "etapes": ["Vérifier le niveau d'huile moteur", "Observer si la fumée apparaît surtout à l'accélération ou au démarrage", "Vérifier l'absence de fuite d'huile visible sous le moteur", "Si consommation excessive constatée : consulter un mécanicien, réparation moteur nécessaire"], "videoUrl": "https://www.youtube.com/watch?v=i7j676H-e98", "premium": false}, {"id": "M07", "symptome": "Bruit de cliquetis métallique dans le moteur", "motsClefs": ["cliquetis", "bruit moteur métallique", "tapement"], "categorie": "Moteur", "vehicule": ["voiture", "moto"], "causeProbable": "Carburant de mauvaise qualité/indice d'octane trop bas, ou jeu aux soupapes", "gravite": "moyenne", "outils": ["Jeu de cales d'épaisseur (pour réglage soupapes moto)"], "etapes": ["Vérifier la qualité et l'indice d'octane du carburant utilisé", "Écouter si le bruit disparaît en accélérant doucement", "Pour moto : vérifier et régler le jeu aux soupapes selon la notice", "Si le bruit persiste et s'aggrave : arrêter de rouler et consulter un professionnel"], "videoUrl": "https://www.youtube.com/watch?v=i7j676H-e98", "premium": true}, {"id": "M08", "symptome": "Le moteur chauffe et perd de la puissance en roulant", "motsClefs": ["perte de puissance", "moteur faible", "manque de puissance"], "categorie": "Moteur", "vehicule": ["voiture", "moto"], "causeProbable": "Filtre à air ou à carburant colmaté, ou avance à l'allumage déréglée", "gravite": "moyenne", "outils": ["Clé pour filtre", "Clé à bougie"], "etapes": ["Remplacer le filtre à air s'il est encrassé", "Remplacer le filtre à carburant si ancien", "Vérifier l'état et l'écartement des bougies", "Vérifier que le pot d'échappement n'est pas bouché (chiffon dans la poussière, etc.)", "Tester après chaque étape"], "videoUrl": "https://www.youtube.com/watch?v=Wt5u83tM66M", "premium": true}, {"id": "B01", "symptome": "Le véhicule ne démarre pas et les voyants sont faibles", "motsClefs": ["voyants faibles", "lumières faibles", "batterie faible"], "categorie": "Batterie/électrique", "vehicule": ["voiture", "moto"], "causeProbable": "Batterie déchargée ou en fin de vie", "gravite": "moyenne", "outils": ["Multimètre", "Chargeur de batterie", "Clé plate"], "etapes": ["Mesurer la tension de la batterie au repos (doit être 12.4-12.6V)", "Si tension basse, recharger avec un chargeur adapté", "Vérifier la tension après charge complète", "Si la batterie ne tient pas la charge, elle est probablement à remplacer", "Vérifier l'état des cosses (oxydation, serrage)"], "videoUrl": "https://www.youtube.com/watch?v=KOaWH4QpNVs", "premium": false}, {"id": "B02", "symptome": "Voyant batterie allumé pendant que le moteur tourne", "motsClefs": ["voyant batterie", "alternateur", "charge"], "categorie": "Batterie/électrique", "vehicule": ["voiture"], "causeProbable": "Alternateur défaillant ou courroie d'alternateur détendue/cassée", "gravite": "élevée", "outils": ["Multimètre", "Clé à cliquet"], "etapes": ["Moteur tournant, mesurer la tension aux bornes de la batterie (doit être 13.5-14.5V)", "Si tension proche de 12V, l'alternateur ne charge pas", "Vérifier visuellement l'état et la tension de la courroie d'alternateur", "Vérifier que la courroie n'est pas cassée ou fissurée", "Si courroie ok mais pas de charge : alternateur à faire contrôler/remplacer"], "videoUrl": "https://www.youtube.com/watch?v=k4jtkyL8HjI", "premium": false}, {"id": "B03", "symptome": "Les phares ou clignotants ne fonctionnent pas", "motsClefs": ["phare grillé", "clignotant ne marche pas", "lumière éteinte"], "categorie": "Batterie/électrique", "vehicule": ["voiture", "moto"], "causeProbable": "Ampoule grillée ou fusible sauté", "gravite": "faible", "outils": ["Tournevis", "Ampoules de rechange", "Fusibles de rechange", "Pince à fusible"], "etapes": ["Localiser la boîte à fusibles (souvent sous le capot ou sous le siège pour moto)", "Identifier le fusible correspondant grâce au schéma sur le boîtier", "Vérifier visuellement si le fusible est grillé (filament coupé)", "Remplacer le fusible par un de même ampérage", "Si le fusible resaute, vérifier le câblage avant de rouler", "Si fusible ok, remplacer l'ampoule"], "videoUrl": "https://www.youtube.com/watch?v=sYK4abSphiU", "premium": true}, {"id": "B04", "symptome": "Batterie qui se décharge rapidement après recharge", "motsClefs": ["batterie se décharge vite", "batterie ne tient pas la charge"], "categorie": "Batterie/électrique", "vehicule": ["voiture", "moto"], "causeProbable": "Batterie en fin de vie ou consommation électrique parasite (fuite de courant)", "gravite": "moyenne", "outils": ["Multimètre en mode ampèremètre"], "etapes": ["Recharger complètement la batterie", "Débrancher la cosse négative", "Placer le multimètre en série entre la cosse et la borne (mode mA)", "Vérifier qu'il n'y a pas de consommation anormale (au-delà de quelques dizaines de mA)", "Si consommation excessive : débrancher les fusibles un à un pour localiser le circuit en cause", "Si aucune fuite trouvée : batterie probablement usée, à remplacer"], "videoUrl": "https://www.youtube.com/watch?v=gBIAE6edOx4", "premium": true}, {"id": "B05", "symptome": "Le klaxon ne fonctionne pas", "motsClefs": ["klaxon muet", "avertisseur sonore ne marche pas"], "categorie": "Batterie/électrique", "vehicule": ["voiture", "moto"], "causeProbable": "Fusible grillé ou connexion du klaxon défectueuse", "gravite": "faible", "outils": ["Tournevis", "Multimètre", "Fusible de rechange"], "etapes": ["Vérifier le fusible dédié au klaxon", "Vérifier les connexions électriques au niveau du klaxon", "Tester le klaxon directement avec une alimentation 12V", "Si le klaxon sonne en direct : problème de bouton ou de relais", "Si le klaxon ne sonne pas : remplacer le klaxon"], "videoUrl": "https://www.youtube.com/watch?v=i6wCGy6Oxa4", "premium": true}, {"id": "B06", "symptome": "Voyant moteur (check engine) allumé", "motsClefs": ["voyant moteur", "check engine", "témoin orange"], "categorie": "Batterie/électrique", "vehicule": ["voiture"], "causeProbable": "Défaut détecté par le calculateur (sonde, capteur, ou problème mineur d'émission)", "gravite": "moyenne", "outils": ["Lecteur de code OBD2 (valise diagnostic)"], "etapes": ["Brancher un lecteur OBD2 sur la prise diagnostic (sous le tableau de bord)", "Lire le ou les codes défaut affichés", "Rechercher la signification du code (ex: P0301 = raté d'allumage cylindre 1)", "Vérifier l'élément concerné selon le code", "Effacer le code après réparation et vérifier s'il revient"], "videoUrl": "https://www.youtube.com/watch?v=8MefNuZgJBM", "premium": false}, {"id": "P01", "symptome": "Crevaison, le pneu est à plat", "motsClefs": ["pneu crevé", "pneu à plat", "roue à plat"], "categorie": "Pneus", "vehicule": ["voiture", "moto"], "causeProbable": "Perforation du pneu par un objet pointu", "gravite": "élevée", "outils": ["Cric", "Clé à roue", "Roue de secours ou kit anti-crevaison"], "etapes": ["Se garer en sécurité, loin de la circulation", "Desserrer légèrement les écrous de roue avant de lever le véhicule", "Lever le véhicule avec le cric", "Retirer complètement les écrous et la roue", "Monter la roue de secours ou utiliser le kit anti-crevaison", "Resserrer les écrous en étoile fermement", "Redescendre le véhicule et resserrer au couple final"], "videoUrl": "https://www.youtube.com/watch?v=RzvZTwPJ3D0", "premium": false}, {"id": "P02", "symptome": "Usure irrégulière des pneus", "motsClefs": ["pneu usé", "usure anormale", "pneu use d'un côté"], "categorie": "Pneus", "vehicule": ["voiture"], "causeProbable": "Mauvais parallélisme ou pression incorrecte", "gravite": "moyenne", "outils": ["Manomètre de pression"], "etapes": ["Vérifier la pression de tous les pneus et ajuster selon les préconisations constructeur", "Observer le motif d'usure : bords = sous-gonflage, centre = sur-gonflage, un seul côté = parallélisme", "Si usure sur un seul côté, faire vérifier la géométrie chez un professionnel", "Permuter les pneus pour équilibrer l'usure si nécessaire"], "videoUrl": "https://www.youtube.com/watch?v=jbaxlCL5xvw", "premium": true}, {"id": "P03", "symptome": "Vibration dans le volant ou le guidon à haute vitesse", "motsClefs": ["vibration volant", "vibration guidon", "roue voilée"], "categorie": "Pneus", "vehicule": ["voiture", "moto"], "causeProbable": "Roue déséquilibrée ou jante voilée", "gravite": "moyenne", "outils": ["Aucun outil pour diagnostic visuel de base"], "etapes": ["Observer si la vibration apparaît à une vitesse précise", "Inspecter visuellement la jante pour un voile apparent", "Vérifier l'absence de masses d'équilibrage manquantes sur la jante", "Faire équilibrer les roues chez un pneumaticien si besoin"], "videoUrl": "https://www.youtube.com/watch?v=jbaxlCL5xvw", "premium": false}, {"id": "P04", "symptome": "Pression des pneus qui baisse régulièrement", "motsClefs": ["pneu qui se dégonfle", "perte de pression lente"], "categorie": "Pneus", "vehicule": ["voiture", "moto"], "causeProbable": "Micro-fuite (valve défectueuse ou petite perforation)", "gravite": "faible", "outils": ["Manomètre", "Vaporisateur d'eau savonneuse"], "etapes": ["Gonfler le pneu à la pression recommandée", "Pulvériser de l'eau savonneuse sur le pneu et la valve", "Observer l'apparition de bulles indiquant la fuite", "Si fuite à la valve : remplacer la valve", "Si fuite sur la gomme : réparer avec une mèche ou consulter un pneumaticien"], "videoUrl": "https://www.youtube.com/watch?v=RzvZTwPJ3D0", "premium": true}, {"id": "P05", "symptome": "Bruit de frottement en roulant venant de la roue", "motsClefs": ["frottement roue", "bruit pneu"], "categorie": "Pneus", "vehicule": ["voiture", "moto"], "causeProbable": "Pneu qui frotte contre un élément de carrosserie ou garde-boue", "gravite": "faible", "outils": ["Lampe torche"], "etapes": ["Inspecter visuellement l'espace entre le pneu et le passage de roue", "Vérifier l'absence de déformation de garde-boue ou pare-boue", "Vérifier que la suspension n'est pas anormalement affaissée", "Redresser ou couper l'élément qui frotte si nécessaire"], "videoUrl": "https://www.youtube.com/watch?v=jbaxlCL5xvw", "premium": true}, {"id": "S01", "symptome": "Bruit de cognement sur les bosses", "motsClefs": ["bruit suspension", "cognement bosse", "claquement amortisseur"], "categorie": "Suspension", "vehicule": ["voiture", "moto"], "causeProbable": "Amortisseur usé ou biellette de barre stabilisatrice cassée", "gravite": "moyenne", "outils": ["Clé à cliquet", "Cric", "Chandelles"], "etapes": ["Lever le véhicule et inspecter visuellement les amortisseurs (traces de fuite d'huile)", "Vérifier le jeu des biellettes de barre stabilisatrice en les manipulant à la main", "Appuyer fermement sur chaque coin du véhicule pour tester le rebond de l'amortisseur", "Remplacer les amortisseurs ou biellettes défectueux"], "videoUrl": "https://www.youtube.com/watch?v=qEh4dPPD3NU", "premium": false}, {"id": "S02", "symptome": "Le véhicule penche d'un côté au repos", "motsClefs": ["véhicule penché", "assiette déséquilibrée"], "categorie": "Suspension", "vehicule": ["voiture", "moto"], "causeProbable": "Ressort de suspension cassé ou affaissé", "gravite": "moyenne", "outils": ["Cric", "Chandelles", "Lampe torche"], "etapes": ["Garer le véhicule sur terrain plat et observer la hauteur de caisse de chaque côté", "Lever le véhicule et inspecter visuellement les ressorts", "Rechercher une cassure ou une spire écrasée anormalement", "Remplacer le ressort défectueux (idéalement par paire)"], "videoUrl": "https://www.youtube.com/watch?v=Jl4QCeAgpUI", "premium": true}, {"id": "S03", "symptome": "Instabilité de la direction en virage", "motsClefs": ["direction instable", "flou en virage", "tenue de route"], "categorie": "Suspension", "vehicule": ["voiture", "moto"], "causeProbable": "Rotule de direction ou roulement de direction usé", "gravite": "élevée", "outils": ["Cric", "Chandelles", "Levier"], "etapes": ["Lever le véhicule et faire bouger la roue de haut en bas et gauche/droite pour sentir du jeu", "Vérifier les rotules de suspension et de direction", "Pour moto : vérifier le jeu de direction en actionnant le guidon d'avant en arrière", "Faire remplacer les pièces jouant par un professionnel si le jeu est important, sécurité critique"], "videoUrl": "https://www.youtube.com/watch?v=jbaxlCL5xvw", "premium": false}, {"id": "S04", "symptome": "Fourche de moto qui fuit de l'huile", "motsClefs": ["fourche qui fuit", "huile fourche"], "categorie": "Suspension", "vehicule": ["moto"], "causeProbable": "Joint spi de fourche usé ou endommagé", "gravite": "moyenne", "outils": ["Clés Allen", "Tournevis plat", "Joint spi neuf", "Huile de fourche"], "etapes": ["Nettoyer la zone autour du joint pour confirmer l'origine de la fuite", "Démonter le fourreau de fourche selon la notice constructeur", "Retirer l'ancien joint spi avec précaution", "Nettoyer le logement et installer le joint neuf", "Remplir avec la quantité d'huile de fourche préconisée", "Remonter et tester la fourche"], "videoUrl": "https://www.youtube.com/watch?v=fcAOUxBbz6w", "premium": true}, {"id": "T01", "symptome": "L'embrayage patine (le moteur monte en régime sans avancer)", "motsClefs": ["embrayage patine", "perte de traction", "régime monte sans accélérer"], "categorie": "Transmission/embrayage", "vehicule": ["voiture", "moto"], "causeProbable": "Disque d'embrayage usé ou câble/réglage d'embrayage incorrect", "gravite": "moyenne", "outils": ["Clé mixte", "Cales", "Huile d'embrayage (moto)"], "etapes": ["Vérifier le jeu au levier ou à la pédale d'embrayage", "Ajuster le réglage du câble ou de la garde si nécessaire", "Pour moto : vérifier le niveau d'huile moteur (l'embrayage est souvent baigné dans l'huile)", "Si le réglage ne résout pas le patinage, le disque d'embrayage est probablement usé et à remplacer"], "videoUrl": "https://www.youtube.com/watch?v=g0yYp6mS6Fc", "premium": false}, {"id": "T02", "symptome": "À-coups lors des changements de vitesse", "motsClefs": ["à-coups vitesse", "changement de vitesse dur", "saccades"], "categorie": "Transmission/embrayage", "vehicule": ["voiture", "moto"], "causeProbable": "Câble d'embrayage mal réglé ou synchros de boîte usées", "gravite": "moyenne", "outils": ["Clé mixte", "Huile de boîte"], "etapes": ["Vérifier et ajuster le jeu de l'embrayage", "Vérifier le niveau et l'état de l'huile de boîte de vitesses", "Tester le passage des vitesses à l'arrêt et en roulant", "Si le problème persiste après réglage, consulter un professionnel pour la boîte"], "videoUrl": "https://www.youtube.com/watch?v=g0yYp6mS6Fc", "premium": true}, {"id": "T03", "symptome": "Bruit sourd ou grognement provenant de la boîte de vitesses", "motsClefs": ["bruit boîte de vitesses", "grognement transmission"], "categorie": "Transmission/embrayage", "vehicule": ["voiture", "moto"], "causeProbable": "Manque d'huile de boîte ou huile trop ancienne", "gravite": "moyenne", "outils": ["Clé pour bouchon de vidange", "Entonnoir", "Huile de boîte neuve"], "etapes": ["Vérifier le niveau d'huile de boîte de vitesses", "Compléter si niveau bas", "Si l'huile est ancienne (plus de 2 ans ou 40000km), la vidanger", "Utiliser l'huile de la viscosité recommandée par le constructeur", "Retester le bruit après remplissage"], "videoUrl": "https://www.youtube.com/watch?v=g0yYp6mS6Fc", "premium": true}, {"id": "T04", "symptome": "Levier de vitesse dur ou difficile à passer", "motsClefs": ["vitesse dure", "levier bloqué", "passage de vitesse difficile"], "categorie": "Transmission/embrayage", "vehicule": ["voiture"], "causeProbable": "Câble de sélection de vitesse usé ou huile de boîte trop épaisse/ancienne", "gravite": "moyenne", "outils": ["Clé mixte", "Graisse"], "etapes": ["Vérifier l'état de l'huile de boîte de vitesses", "Vérifier les câbles de commande de boîte (usure, gaine sèche)", "Graisser les points d'articulation du levier de vitesse", "Si le problème persiste, faire contrôler les synchros par un professionnel"], "videoUrl": "https://www.youtube.com/watch?v=g0yYp6mS6Fc", "premium": true}, {"id": "T05", "symptome": "Chaîne de transmission (moto) qui saute ou déraille", "motsClefs": ["chaîne saute", "chaîne déraille", "chaîne moto"], "categorie": "Transmission/embrayage", "vehicule": ["moto"], "causeProbable": "Chaîne trop détendue ou usée, pignons usés", "gravite": "élevée", "outils": ["Clé à molette", "Béquille d'atelier", "Graisse chaîne"], "etapes": ["Mettre la moto sur béquille pour lever la roue arrière", "Vérifier la tension de la chaîne (jeu vertical selon notice, souvent 2-3cm)", "Ajuster la tension via les vis de réglage de roue", "Vérifier l'usure des dents du pignon (forme en crochet = usé)", "Graisser la chaîne après réglage", "Remplacer chaîne et pignons ensemble si usure avancée"], "videoUrl": "https://www.youtube.com/watch?v=FOkE6hSY968", "premium": false}, {"id": "R01", "symptome": "Le moteur surchauffe (aiguille dans le rouge)", "motsClefs": ["surchauffe", "moteur chauffe", "température élevée"], "categorie": "Refroidissement", "vehicule": ["voiture", "moto"], "causeProbable": "Niveau de liquide de refroidissement bas ou ventilateur en panne", "gravite": "élevée", "outils": ["Chiffon", "Liquide de refroidissement"], "etapes": ["Arrêter le véhicule en sécurité et couper le moteur, ne pas continuer à rouler", "Attendre le refroidissement complet avant d'ouvrir le bouchon (risque de brûlure)", "Vérifier le niveau de liquide de refroidissement et compléter si bas", "Vérifier que le ventilateur se déclenche quand le moteur chauffe", "Vérifier l'absence de fuite visible sous le véhicule", "Si le problème persiste, ne pas rouler et consulter un professionnel"], "videoUrl": "https://www.youtube.com/watch?v=LXu4QOoNtOw", "premium": false}, {"id": "R02", "symptome": "Fuite de liquide de refroidissement sous le véhicule", "motsClefs": ["fuite liquide refroidissement", "flaque verte", "flaque colorée"], "categorie": "Refroidissement", "vehicule": ["voiture", "moto"], "causeProbable": "Durite fissurée ou radiateur percé", "gravite": "moyenne", "outils": ["Lampe torche", "Colliers de serrage"], "etapes": ["Localiser précisément l'origine de la fuite (durite, radiateur, pompe à eau)", "Vérifier l'état des durites (craquelures, gonflement)", "Resserrer les colliers de durite s'ils sont desserrés", "Remplacer la durite si fissurée", "Si fuite au radiateur, faire réparer ou remplacer par un professionnel"], "videoUrl": "https://www.youtube.com/watch?v=LXu4QOoNtOw", "premium": true}, {"id": "R03", "symptome": "Le ventilateur de refroidissement ne se déclenche jamais", "motsClefs": ["ventilateur ne marche pas", "ventilo en panne"], "categorie": "Refroidissement", "vehicule": ["voiture"], "causeProbable": "Fusible grillé, capteur de température ou moteur de ventilateur en panne", "gravite": "moyenne", "outils": ["Multimètre", "Fusible de rechange"], "etapes": ["Vérifier le fusible du ventilateur", "Tester le ventilateur en le connectant directement à la batterie (test rapide)", "Si le ventilateur fonctionne en direct : problème de capteur ou relais", "Si le ventilateur ne tourne pas en direct : moteur de ventilateur à remplacer"], "videoUrl": "https://www.youtube.com/watch?v=LXu4QOoNtOw", "premium": true}, {"id": "R04", "symptome": "Odeur sucrée dans l'habitacle ou près du moteur", "motsClefs": ["odeur sucrée", "odeur liquide refroidissement"], "categorie": "Refroidissement", "vehicule": ["voiture"], "causeProbable": "Petite fuite de liquide de refroidissement sur une pièce chaude", "gravite": "moyenne", "outils": ["Lampe torche"], "etapes": ["Vérifier le niveau du vase d'expansion", "Inspecter le compartiment moteur à la recherche de traces colorées (vert, rose, bleu)", "Vérifier les durites de chauffage (menant vers l'habitacle)", "Réparer ou resserrer la source de la fuite identifiée"], "videoUrl": "https://www.youtube.com/watch?v=LXu4QOoNtOw", "premium": true}, {"id": "E01", "symptome": "Bruit d'échappement anormalement fort", "motsClefs": ["échappement bruyant", "pot percé", "bruit fort échappement"], "categorie": "Échappement", "vehicule": ["voiture", "moto"], "causeProbable": "Silencieux ou tuyau d'échappement percé/fissuré", "gravite": "moyenne", "outils": ["Lampe torche", "Pâte à échappement (réparation temporaire)", "Bande de réparation"], "etapes": ["Faire tourner le moteur et localiser précisément d'où vient le bruit/la fuite", "Inspecter visuellement les soudures et jonctions de l'échappement", "Pour une fissure mineure, appliquer une pâte ou bande de réparation à échappement", "Pour un trou important, remplacer la portion de tuyau concernée"], "videoUrl": "https://www.youtube.com/watch?v=OP32eixT3Wo", "premium": true}, {"id": "E02", "symptome": "Odeur de gaz d'échappement dans l'habitacle", "motsClefs": ["odeur échappement habitacle", "odeur de gaz"], "categorie": "Échappement", "vehicule": ["voiture"], "causeProbable": "Fuite d'échappement en amont, gaz remontant vers l'habitacle (danger monoxyde de carbone)", "gravite": "élevée", "outils": ["Lampe torche"], "etapes": ["Rouler vitres ouvertes immédiatement, danger d'intoxication", "Inspecter toute la ligne d'échappement à la recherche de fuites", "Vérifier l'étanchéité du joint de collecteur d'échappement", "Faire réparer avant de reprendre une utilisation normale, ne pas négliger"], "videoUrl": "https://www.youtube.com/watch?v=silyelN9JBU", "premium": false}, {"id": "E03", "symptome": "Échappement qui pend ou vibre anormalement", "motsClefs": ["échappement qui pend", "silencieux qui bouge"], "categorie": "Échappement", "vehicule": ["voiture", "moto"], "causeProbable": "Support en caoutchouc d'échappement cassé", "gravite": "faible", "outils": ["Clé mixte", "Support en caoutchouc neuf"], "etapes": ["Inspecter sous le véhicule les points de fixation de l'échappement", "Identifier le support en caoutchouc cassé ou manquant", "Retirer les restes de l'ancien support", "Installer le nouveau support en caoutchouc", "Vérifier que l'échappement ne touche plus le châssis"], "videoUrl": "https://www.youtube.com/watch?v=OP32eixT3Wo", "premium": true}, {"id": "C01", "symptome": "La climatisation ne souffle pas froid", "motsClefs": ["clim ne refroidit pas", "climatisation chaude", "clim faible"], "categorie": "Climatisation", "vehicule": ["voiture"], "causeProbable": "Manque de gaz réfrigérant ou compresseur de clim défectueux", "gravite": "faible", "outils": ["Kit de recharge de clim (avec manomètre)"], "etapes": ["Vérifier que le compresseur s'enclenche (bruit et embrayage visible à l'avant du moteur)", "Si le compresseur ne s'enclenche pas : vérifier le fusible dédié", "Si le compresseur tourne mais pas de froid : contrôler le niveau de gaz avec un kit de recharge", "Recharger en gaz réfrigérant selon les instructions du kit", "Si le problème persiste, faire contrôler l'étanchéité du circuit par un professionnel"], "videoUrl": "https://www.youtube.com/watch?v=E34-RoMWLFM", "premium": false}, {"id": "C02", "symptome": "Odeur désagréable quand la climatisation est allumée", "motsClefs": ["clim sent mauvais", "odeur clim", "moisi climatisation"], "categorie": "Climatisation", "vehicule": ["voiture"], "causeProbable": "Filtre d'habitacle encrassé ou moisissures dans le circuit d'aération", "gravite": "faible", "outils": ["Tournevis", "Filtre d'habitacle neuf", "Spray désinfectant clim"], "etapes": ["Localiser le filtre d'habitacle (souvent derrière la boîte à gants)", "Retirer et inspecter le filtre (odeur, saleté)", "Remplacer le filtre d'habitacle", "Pulvériser un spray désinfectant dans les bouches d'aération, moteur tournant et clim allumée"], "videoUrl": "https://www.youtube.com/watch?v=E34-RoMWLFM", "premium": true}, {"id": "C03", "symptome": "Bruit anormal quand la climatisation est activée", "motsClefs": ["bruit clim", "grincement climatisation"], "categorie": "Climatisation", "vehicule": ["voiture"], "causeProbable": "Roulement de poulie de compresseur usé ou courroie d'entraînement en mauvais état", "gravite": "moyenne", "outils": ["Clé à cliquet"], "etapes": ["Activer la climatisation et localiser précisément la source du bruit", "Inspecter la courroie d'entraînement du compresseur", "Vérifier le jeu de la poulie du compresseur en la faisant tourner à la main (moteur éteint)", "Faire remplacer le roulement ou le compresseur par un professionnel si jeu constaté"], "videoUrl": "https://www.youtube.com/watch?v=E34-RoMWLFM", "premium": true}, {"id": "EW01", "symptome": "Les essuie-glaces laissent des traces sur le pare-brise", "motsClefs": ["essuie-glace trace", "pare-brise mal essuyé"], "categorie": "Essuie-glaces", "vehicule": ["voiture"], "causeProbable": "Balais d'essuie-glace usés ou pare-brise sale", "gravite": "faible", "outils": ["Chiffon", "Nettoyant vitres"], "etapes": ["Nettoyer le pare-brise avec un produit dégraissant", "Inspecter le caoutchouc du balai (craquelé, déformé)", "Relever le bras d'essuie-glace et retirer l'ancien balai", "Clipser le balai neuf de la bonne taille", "Tester le fonctionnement avec du lave-glace"], "videoUrl": "https://www.youtube.com/watch?v=rrQe10JyzK0", "premium": true}, {"id": "EW02", "symptome": "Les essuie-glaces ne bougent pas du tout", "motsClefs": ["essuie-glace ne fonctionne pas", "essuie-glace bloqué"], "categorie": "Essuie-glaces", "vehicule": ["voiture"], "causeProbable": "Fusible grillé ou moteur d'essuie-glace en panne", "gravite": "faible", "outils": ["Multimètre", "Fusible de rechange", "Tournevis"], "etapes": ["Vérifier le fusible dédié aux essuie-glaces", "Remplacer le fusible si grillé", "Si le fusible est bon, vérifier le moteur d'essuie-glace sous le capot", "Tester l'alimentation électrique arrivant au moteur avec un multimètre", "Remplacer le moteur d'essuie-glace si aucune alimentation ne le fait fonctionner"], "videoUrl": "https://www.youtube.com/watch?v=sYK4abSphiU", "premium": true}, {"id": "CH01", "symptome": "La chaîne de moto fait un bruit sec régulier en roulant", "motsClefs": ["bruit chaîne moto", "chaîne sèche", "claquement chaîne"], "categorie": "Chaîne", "vehicule": ["moto"], "causeProbable": "Chaîne mal graissée ou maillon grippé", "gravite": "faible", "outils": ["Graisse ou spray chaîne", "Chiffon", "Béquille d'atelier"], "etapes": ["Mettre la moto sur béquille pour faire tourner la roue arrière librement", "Nettoyer la chaîne avec un chiffon et un dégraissant adapté", "Faire tourner la roue lentement pour repérer un maillon dur au toucher", "Appliquer une graisse spécial chaîne sur toute la longueur", "Faire tourner la roue pour bien répartir le produit"], "videoUrl": "https://www.youtube.com/watch?v=FOkE6hSY968", "premium": false}, {"id": "CH02", "symptome": "Chaîne de moto trop détendue (jeu excessif)", "motsClefs": ["chaîne détendue", "chaîne lâche", "jeu chaîne"], "categorie": "Chaîne", "vehicule": ["moto"], "causeProbable": "Tendeurs de chaîne non ajustés depuis longtemps, usure normale", "gravite": "moyenne", "outils": ["Clé à molette", "Béquille d'atelier"], "etapes": ["Mettre la moto sur béquille centrale", "Mesurer le jeu vertical de la chaîne au point médian (référence notice, souvent 2-3cm)", "Desserrer l'écrou de roue arrière", "Ajuster les vis tendeurs des deux côtés de façon symétrique", "Resserrer l'écrou de roue au couple", "Vérifier l'alignement de la roue à l'aide des repères sur le bras oscillant"], "videoUrl": "https://www.youtube.com/watch?v=FOkE6hSY968", "premium": true}, {"id": "CB01", "symptome": "Ralenti instable ou irrégulier sur moto à carburateur", "motsClefs": ["ralenti instable moto", "carburateur ralenti", "moto qui hésite au ralenti"], "categorie": "Carburateur/injection", "vehicule": ["moto"], "causeProbable": "Carburateur encrassé ou vis de richesse déréglée", "gravite": "moyenne", "outils": ["Tournevis plat", "Clé à molette", "Nettoyant carburateur"], "etapes": ["Localiser la vis de richesse et la vis de butée de ralenti sur le carburateur", "Faire chauffer le moteur avant tout réglage", "Ajuster la vis de ralenti pour obtenir un régime stable selon la notice", "Si le réglage ne suffit pas, démonter et nettoyer les gicleurs du carburateur avec un spray adapté", "Remonter et retester le ralenti à chaud"], "videoUrl": "https://www.youtube.com/watch?v=lF1mflBVbTU", "premium": true}, {"id": "CB02", "symptome": "La moto hésite ou a des trous à l'accélération", "motsClefs": ["hésitation accélération", "trou à l'accélération moto"], "categorie": "Carburateur/injection", "vehicule": ["moto"], "causeProbable": "Gicleur principal encrassé ou filtre à air colmaté", "gravite": "moyenne", "outils": ["Tournevis", "Nettoyant carburateur", "Filtre à air neuf"], "etapes": ["Vérifier et nettoyer ou remplacer le filtre à air", "Démonter la cuve du carburateur et inspecter les gicleurs", "Nettoyer les gicleurs avec un spray nettoyant et de l'air comprimé si disponible", "Remonter soigneusement en évitant de perdre les joints", "Tester l'accélération progressivement après remontage"], "videoUrl": "https://www.youtube.com/watch?v=lF1mflBVbTU", "premium": true}, {"id": "F07", "symptome": "Les freins chauffent anormalement et sentent le brûlé", "motsClefs": ["frein chauffe", "odeur de brûlé frein", "plaquette collée"], "categorie": "Freins", "vehicule": ["voiture", "moto"], "causeProbable": "Piston d'étrier grippé qui maintient la plaquette collée au disque en permanence", "gravite": "élevée", "outils": ["Clé mixte", "Cric", "Chandelles", "Graisse spéciale frein"], "etapes": ["Se garer en sécurité dès que l'odeur ou la chaleur est constatée", "Lever le véhicule et retirer la roue concernée", "Vérifier si le disque est anormalement chaud ou bleui", "Contrôler que le piston de l'étrier revient bien en arrière quand on relâche la pédale", "Nettoyer et graisser les axes de coulissement de l'étrier", "Remplacer l'étrier si le piston reste bloqué"], "videoUrl": "", "premium": false}, {"id": "M09", "symptome": "Le moteur broute ou fait des à-coups en accélération", "motsClefs": ["broute", "à-coups accélération", "hésitation moteur"], "categorie": "Moteur", "vehicule": ["voiture", "moto"], "causeProbable": "Bougies usées, câbles d'allumage détériorés ou câble d'accélérateur mal réglé", "gravite": "moyenne", "outils": ["Clé à bougie", "Multimètre", "Tournevis"], "etapes": ["Vérifier l'état des bougies et leur écartement", "Contrôler visuellement les câbles/fils d'allumage (craquelures)", "Vérifier le jeu du câble d'accélérateur", "Nettoyer les cosses et connecteurs électriques du moteur", "Tester en roulant après chaque intervention"], "videoUrl": "", "premium": false}, {"id": "B07", "symptome": "Le démarreur fait un clic mais le moteur ne tourne pas", "motsClefs": ["clic démarreur", "démarreur ne tourne pas", "un seul clic"], "categorie": "Batterie/électrique", "vehicule": ["voiture", "moto"], "causeProbable": "Batterie trop faible pour entraîner le démarreur, ou solénoïde de démarreur défectueux", "gravite": "moyenne", "outils": ["Multimètre", "Clé plate", "Câbles de démarrage"], "etapes": ["Mesurer la tension de la batterie (doit être proche de 12.6V)", "Vérifier le serrage et la propreté des cosses de batterie", "Essayer un démarrage avec câbles depuis un autre véhicule", "Si ça démarre avec l'aide, recharger ou remplacer la batterie", "Si le clic persiste batterie chargée, faire contrôler le solénoïde du démarreur"], "videoUrl": "", "premium": false}, {"id": "P06", "symptome": "Le pneu s'use rapidement sur les bords extérieurs", "motsClefs": ["usure bord pneu", "pneu use sur les côtés", "sous-gonflage"], "categorie": "Pneus", "vehicule": ["voiture", "moto"], "causeProbable": "Pression de gonflage trop basse par rapport aux préconisations constructeur", "gravite": "faible", "outils": ["Manomètre de pression"], "etapes": ["Vérifier la pression de tous les pneus à froid", "Comparer avec la plaque de préconisation (montant de porte ou notice)", "Regonfler à la pression recommandée", "Observer l'évolution de l'usure sur quelques semaines", "Faire vérifier le parallélisme si l'usure continue malgré une bonne pression"], "videoUrl": "", "premium": false}, {"id": "S05", "symptome": "La suspension tape ou talonne en fin de course sur les grosses bosses", "motsClefs": ["suspension tape", "talonnage", "choc sec suspension"], "categorie": "Suspension", "vehicule": ["voiture", "moto"], "causeProbable": "Amortisseurs usés qui ne contrôlent plus assez le rebond, ou véhicule trop chargé", "gravite": "moyenne", "outils": ["Aucun outil pour le diagnostic visuel de base"], "etapes": ["Vérifier que le véhicule n'est pas en surcharge", "Appuyer fermement sur chaque coin du véhicule pour tester le rebond de l'amortisseur", "Inspecter les amortisseurs à la recherche de traces de fuite d'huile", "Vérifier l'état des butées de suspension en caoutchouc", "Remplacer les amortisseurs si le rebond est anormalement mou ou sec"], "videoUrl": "", "premium": false}, {"id": "T06", "symptome": "La boîte de vitesses saute toute seule d'une vitesse en roulant", "motsClefs": ["boîte saute", "vitesse qui se désengage", "rétrograde seule"], "categorie": "Transmission/embrayage", "vehicule": ["voiture", "moto"], "causeProbable": "Synchros ou fourchette de sélection usées, ou câble de sélection mal réglé", "gravite": "élevée", "outils": ["Clé mixte", "Huile de boîte"], "etapes": ["Noter à quelle vitesse précise le problème survient", "Vérifier le niveau et l'état de l'huile de boîte", "Contrôler le réglage du câble de sélection de vitesse", "Éviter de forcer sur cette vitesse en attendant réparation", "Faire contrôler la boîte par un professionnel si le saut persiste, sécurité concernée"], "videoUrl": "", "premium": false}, {"id": "R05", "symptome": "Le chauffage ne souffle plus d'air chaud dans l'habitacle", "motsClefs": ["chauffage froid", "pas de chaleur habitacle", "chauffage ne marche pas"], "categorie": "Refroidissement", "vehicule": ["voiture"], "causeProbable": "Niveau de liquide de refroidissement bas ou vanne de chauffage bloquée", "gravite": "faible", "outils": ["Chiffon", "Liquide de refroidissement"], "etapes": ["Vérifier le niveau de liquide de refroidissement moteur froid", "Compléter si le niveau est bas et surveiller une éventuelle fuite", "Faire chauffer le moteur et vérifier que la température monte normalement", "Vérifier que les durites de chauffage chauffent bien toutes les deux au toucher", "Si une seule durite est chaude, la vanne de chauffage est probablement bloquée"], "videoUrl": "", "premium": false}, {"id": "E04", "symptome": "De la fumée sort de l'échappement seulement au démarrage à froid", "motsClefs": ["fumée démarrage à froid", "fumée matin", "fumée disparaît en roulant"], "categorie": "Échappement", "vehicule": ["voiture", "moto"], "causeProbable": "Légère condensation normale dans l'échappement, ou début de consommation d'huile", "gravite": "faible", "outils": ["Jauge à huile"], "etapes": ["Observer si la fumée est blanche et disparaît en 1 à 2 minutes (normal, condensation)", "Vérifier le niveau d'huile moteur", "Surveiller si le phénomène s'aggrave ou persiste plus longtemps dans le temps", "Si la fumée devient bleue ou dure plus longtemps, consulter un mécanicien"], "videoUrl": "", "premium": false}, {"id": "D01", "symptome": "La direction est dure à manœuvrer, surtout à l'arrêt ou à faible vitesse", "motsClefs": ["direction dure", "volant difficile à tourner", "guidon dur"], "categorie": "Direction", "vehicule": ["voiture", "moto"], "causeProbable": "Niveau de liquide de direction assistée bas ou courroie de pompe détendue", "gravite": "moyenne", "outils": ["Clé à cliquet", "Liquide de direction assistée"], "etapes": ["Vérifier le niveau de liquide de direction assistée (voiture)", "Compléter si le niveau est bas", "Vérifier la tension de la courroie de la pompe de direction assistée", "Écouter si un bruit de sifflement apparaît en tournant le volant à fond", "Pour moto : vérifier la pression des pneus avant, souvent en cause"], "videoUrl": "", "premium": false}, {"id": "EC01", "symptome": "Un phare éclaire plus faiblement que l'autre", "motsClefs": ["phare faible", "éclairage inégal", "un phare moins fort"], "categorie": "Éclairage", "vehicule": ["voiture", "moto"], "causeProbable": "Ampoule en fin de vie, mauvaise masse électrique ou connecteur oxydé", "gravite": "faible", "outils": ["Tournevis", "Ampoule de rechange", "Multimètre"], "etapes": ["Comparer visuellement l'intensité des deux phares de nuit sur un mur", "Retirer le connecteur de l'ampoule la plus faible et vérifier l'oxydation", "Nettoyer les contacts avec un chiffon sec", "Remplacer l'ampoule si elle est noircie ou ancienne", "Vérifier le point de masse du phare si le problème persiste"], "videoUrl": "", "premium": false}, {"id": "F08", "symptome": "Le voyant ABS reste allumé au tableau de bord", "motsClefs": ["voyant ABS", "ABS allumé", "témoin ABS"], "categorie": "Freins", "vehicule": ["voiture", "moto"], "causeProbable": "Capteur de vitesse de roue (ABS) encrassé ou défectueux, ou connecteur débranché", "gravite": "moyenne", "outils": ["Lecteur de code OBD2", "Clé mixte", "Nettoyant contact"], "etapes": ["Brancher un lecteur OBD2 pour lire le code défaut ABS précis", "Localiser le capteur de roue concerné selon le code", "Inspecter visuellement le capteur et sa cible dentée (couronne ABS)", "Nettoyer le capteur et la couronne de toute saleté ou limaille métallique", "Vérifier que le connecteur du capteur est bien enclenché et non corrodé", "Effacer le code et retester en roulant"], "videoUrl": "", "premium": true}, {"id": "M10", "symptome": "Ratés d'allumage qui apparaissent surtout à haut régime", "motsClefs": ["ratés haut régime", "hoquet moteur en accélération franche", "perte de régime"], "categorie": "Moteur", "vehicule": ["voiture", "moto"], "causeProbable": "Bobine d'allumage qui faiblit sous charge ou bougies inadaptées à l'indice thermique du moteur", "gravite": "moyenne", "outils": ["Clé à bougie", "Multimètre", "Testeur d'étincelle"], "etapes": ["Retirer chaque bougie et vérifier leur état et écartement", "Vérifier que l'indice thermique des bougies correspond aux préconisations constructeur", "Tester la présence d'une étincelle franche sur chaque cylindre", "Si un cylindre est plus faible, permuter sa bobine avec un autre pour confirmer le diagnostic", "Remplacer la bobine ou les bougies fautives identifiées"], "videoUrl": "", "premium": true}, {"id": "B08", "symptome": "L'alternateur ne recharge pas correctement à bas régime moteur", "motsClefs": ["charge faible au ralenti", "alternateur faible régime", "batterie se décharge en ville"], "categorie": "Batterie/électrique", "vehicule": ["voiture"], "causeProbable": "Régulateur de tension d'alternateur défaillant ou balais d'alternateur usés", "gravite": "moyenne", "outils": ["Multimètre", "Clé à cliquet"], "etapes": ["Mesurer la tension batterie au ralenti moteur tournant (doit rester au-dessus de 13V)", "Augmenter légèrement le régime et vérifier si la tension remonte normalement", "Vérifier la tension de la courroie d'alternateur", "Si la tension reste basse à tous les régimes, les balais ou le régulateur sont probablement en cause", "Faire contrôler ou reconditionner l'alternateur par un électricien auto"], "videoUrl": "", "premium": true}, {"id": "P07", "symptome": "Le voyant de pression des pneus (TPMS) reste allumé alors que les pneus semblent bien gonflés", "motsClefs": ["voyant TPMS", "pression pneu allumé", "capteur pression pneu"], "categorie": "Pneus", "vehicule": ["voiture"], "causeProbable": "Capteur de pression défaillant ou pile de capteur TPMS déchargée", "gravite": "faible", "outils": ["Manomètre de précision", "Lecteur TPMS si disponible"], "etapes": ["Vérifier la pression réelle des quatre pneus avec un manomètre fiable", "Ajuster précisément à la pression recommandée, y compris la roue de secours si équipée d'un capteur", "Attendre quelques kilomètres de roulage pour que le système se recalibre", "Si le voyant reste allumé, un capteur TPMS est probablement en fin de vie (pile)", "Faire diagnostiquer et remplacer le capteur concerné chez un pneumaticien équipé"], "videoUrl": "", "premium": true}, {"id": "S06", "symptome": "Un craquement se fait entendre à l'avant en tournant le volant à faible vitesse", "motsClefs": ["craquement en virage", "bruit sec direction", "craquement suspension avant"], "categorie": "Suspension", "vehicule": ["voiture"], "causeProbable": "Butée de suspension supérieure (coupelle d'amortisseur) usée ou biellette de barre stabilisatrice sèche", "gravite": "moyenne", "outils": ["Cric", "Chandelles", "Clé à cliquet", "Graisse"], "etapes": ["Lever le véhicule et faire pivoter la roue avant à la main pour reproduire le bruit", "Inspecter les coupelles d'amortisseur en actionnant la suspension à la main", "Vérifier le jeu des biellettes de barre stabilisatrice", "Graisser les points d'articulation accessibles", "Remplacer la coupelle ou la biellette identifiée comme fautive"], "videoUrl": "", "premium": true}, {"id": "T07", "symptome": "La boîte automatique fait des à-coups ou patine lors des changements de rapport", "motsClefs": ["boîte auto à-coups", "boîte automatique patine", "changement de vitesse brutal"], "categorie": "Transmission/embrayage", "vehicule": ["voiture"], "causeProbable": "Niveau ou qualité d'huile de boîte automatique incorrect, ou embrayages internes usés", "gravite": "élevée", "outils": ["Jauge spécifique boîte auto (si équipée)", "Entonnoir", "Huile ATF adaptée"], "etapes": ["Vérifier le niveau d'huile de boîte automatique moteur chaud, au ralenti, selon la procédure constructeur", "Observer la couleur et l'odeur de l'huile (brûlée = signe d'usure interne)", "Compléter ou vidanger l'huile ATF si ancienne ou de niveau incorrect", "Retester les changements de rapport après intervention", "Si les à-coups persistent, faire diagnostiquer la boîte par un spécialiste, réparation interne probable"], "videoUrl": "", "premium": true}, {"id": "R06", "symptome": "Bruit de roulement aigu venant de l'avant du moteur, qui varie avec le régime", "motsClefs": ["bruit pompe à eau", "sifflement moteur régime", "roulement qui grince avant moteur"], "categorie": "Refroidissement", "vehicule": ["voiture", "moto"], "causeProbable": "Roulement de pompe à eau usé, souvent accompagné d'une fuite naissante", "gravite": "élevée", "outils": ["Lampe torche", "Clé à cliquet"], "etapes": ["Faire tourner le moteur et localiser précisément la zone du bruit à l'oreille", "Inspecter sous la pompe à eau à la recherche de traces de fuite ou de dépôt blanchâtre", "Vérifier le jeu de l'axe de la pompe en essayant de la faire bouger moteur éteint", "Vérifier la tension de la courroie qui entraîne la pompe", "Faire remplacer la pompe à eau rapidement si jeu ou fuite confirmés, risque de casse et de surchauffe"], "videoUrl": "", "premium": true}, {"id": "E05", "symptome": "Perte de puissance progressive avec une odeur d'œuf pourri à l'échappement", "motsClefs": ["odeur soufre échappement", "catalyseur bouché", "perte de puissance progressive"], "categorie": "Échappement", "vehicule": ["voiture"], "causeProbable": "Catalyseur encrassé ou bouché, souvent lié à un mélange trop riche prolongé", "gravite": "élevée", "outils": ["Lecteur OBD2"], "etapes": ["Brancher un lecteur OBD2 pour vérifier les codes liés au catalyseur ou aux sondes lambda", "Vérifier si la perte de puissance s'accentue à haut régime (signe de bouchon d'échappement)", "Contrôler l'état des sondes lambda amont et aval", "Faire vérifier la contre-pression d'échappement par un professionnel si le doute persiste", "Remplacer le catalyseur si confirmé bouché, ne pas rouler longtemps ainsi (risque de surchauffe du convertisseur)"], "videoUrl": "", "premium": true}, {"id": "D02", "symptome": "Le voyant de direction assistée s'allume et la direction devient soudainement très dure", "motsClefs": ["voyant direction assistée", "direction électrique en panne", "assistance de direction coupée"], "categorie": "Direction", "vehicule": ["voiture"], "causeProbable": "Panne du calculateur ou du moteur électrique de direction assistée électrique (EPS)", "gravite": "élevée", "outils": ["Lecteur OBD2"], "etapes": ["Arrêter le véhicule en sécurité, la direction reste fonctionnelle mais beaucoup plus lourde", "Brancher un lecteur OBD2 pour lire le code défaut de direction assistée", "Vérifier les fusibles liés au calculateur de direction assistée", "Redémarrer le véhicule pour voir si l'assistance revient (panne parfois intermittente)", "Faire diagnostiquer par un professionnel équipé si le défaut persiste, ne pas négliger, sécurité de conduite concernée"], "videoUrl": "", "premium": true}, {"id": "TU01", "symptome": "Le turbo siffle fort ou une légère fumée bleutée apparaît à l'accélération", "motsClefs": ["turbo siffle", "fumée turbo", "surpression turbo"], "categorie": "Turbo", "vehicule": ["voiture"], "causeProbable": "Durite d'admission percée ou fuyante entre le turbo et l'admission, ou joint de turbo usé laissant passer de l'huile", "gravite": "élevée", "outils": ["Lampe torche", "Clé à cliquet"], "etapes": ["Inspecter visuellement toutes les durites entre le turbo et l'admission à la recherche de fissures", "Vérifier le serrage de tous les colliers de durite d'admission", "Écouter si le sifflement varie avec l'accélération (signe de fuite d'air sous pression)", "Vérifier l'absence de dépôt d'huile à l'intérieur des durites d'admission (signe de fuite d'huile turbo)", "Faire contrôler le turbo par un professionnel si fuite d'huile confirmée, ne pas prolonger l'utilisation"], "videoUrl": "", "premium": true}];
+
+let state = { vehicule: 'tous', categorie: 'toutes', query: '' };
+let checkedSteps = {};
+
+// --- Statut Premium (accès 30 jours après paiement, renouvellement manuel) ---
+function isPremium(){
+  const expiry = localStorage.getItem('mecaia_premium_expiry');
+  if(!expiry) return false;
+  return Date.now() < Number(expiry);
+}
+
+function premiumDaysLeft(){
+  const expiry = localStorage.getItem('mecaia_premium_expiry');
+  if(!expiry) return 0;
+  return Math.max(0, Math.ceil((Number(expiry) - Date.now()) / 86400000));
+}
+
+function applyPremiumVisibility(){
+  const premium = isPremium();
+  document.querySelectorAll('.ad-slot').forEach(el => el.classList.toggle('hidden-premium', premium));
+  const banner = document.getElementById('premiumBanner');
+  if(banner) banner.classList.toggle('hidden-premium', premium);
+  const renewalBanner = document.getElementById('renewalBanner');
+  if(renewalBanner){
+    renewalBanner.style.display = premium ? 'flex' : 'none';
+    if(premium){
+      const days = premiumDaysLeft();
+      document.getElementById('daysLeftText').textContent =
+        days <= 1 ? "expire aujourd'hui ou demain" : `expire dans ${days} jours`;
+    }
+  }
+}
+
+// --- Publicité Google AdSense ---
+function loadAds(){
+  if(isPremium()) return;
+  document.querySelectorAll('ins.adsbygoogle:not([data-ad-status])').forEach(() => {
+    try{ (window.adsbygoogle = window.adsbygoogle || []).push({}); }catch(e){}
+  });
+}
+
+// --- Paiement Premium (KKiaPay : Mobile Money + carte, 100% béninois) ---
+// Récupère ta clé publique sur https://app.kkiapay.me/dashboard puis remplace la valeur ci-dessous.
+// Laisse KKIAPAY_SANDBOX=true pour tester sans vrai argent, passe à false une fois prêt en production.
+const KKIAPAY_PUBLIC_KEY = "1b1296ecfbd502c85b0b5e7600f5b416b0947a63";
+const KKIAPAY_SANDBOX = true;
+const MECAIA_PREMIUM_PRICE_XOF = 500; // prix du Premium pour 30 jours, ajustable
+
+function goPremium(){
+  if(!window.openKkiapayWidget){
+    alert("Le module de paiement se charge, réessaie dans un instant.");
+    return;
+  }
+  if(KKIAPAY_PUBLIC_KEY === "COLLE_TA_CLE_KKIAPAY_ICI"){
+    alert("Paiement pas encore configuré : ajoute ta clé KKiaPay dans le code (KKIAPAY_PUBLIC_KEY).");
+    return;
+  }
+  openKkiapayWidget({
+    amount: MECAIA_PREMIUM_PRICE_XOF,
+    key: KKIAPAY_PUBLIC_KEY,
+    sandbox: KKIAPAY_SANDBOX,
+    data: "mecaia-premium"
+  });
+}
+
+// Écoute la confirmation de paiement envoyée par le widget KKiaPay
+if(typeof addSuccessListener === 'function'){
+  addSuccessListener(function(response){
+    // Vérification côté serveur obligatoire : on ne fait JAMAIS confiance
+    // uniquement à ce que dit le navigateur, pour éviter toute triche.
+    fetch('/.netlify/functions/verify-payment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transactionId: response.transactionId })
+    })
+      .then(r => r.json())
+      .then(result => {
+        if(result.valid){
+          const expiry = Date.now() + 30 * 24 * 60 * 60 * 1000;
+          localStorage.setItem('mecaia_premium_expiry', String(expiry));
+          applyPremiumVisibility();
+          alert("Merci ! MECA_IA Premium est activé pour 30 jours, sans pub.");
+        } else {
+          alert("Le paiement n'a pas pu être confirmé. Contacte-nous si le prélèvement a bien eu lieu.");
+        }
+      })
+      .catch(() => {
+        alert("Impossible de vérifier le paiement pour le moment. Réessaie dans un instant.");
+      });
+  });
+}
+
+function categories(){
+  const set = new Set(PANNES.map(p => p.categorie));
+  return Array.from(set);
+}
+
+function renderCatRow(){
+  const row = document.getElementById('catrow');
+  const cats = categories();
+  row.innerHTML = '<button class="chip active" data-cat="toutes">Toutes catégories</button>' +
+    cats.map(c => `<button class="chip" data-cat="${c}">${c}</button>`).join('');
+  row.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      row.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.categorie = btn.dataset.cat;
+      renderResults();
+    });
+  });
+}
+
+document.querySelectorAll('.filters .chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filters .chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.vehicule = btn.dataset.vehicule;
+    renderResults();
+  });
+});
+
+document.getElementById('search').addEventListener('input', (e) => {
+  state.query = e.target.value.trim().toLowerCase();
+  renderResults();
+});
+
+function matchesQuery(p, q){
+  if(!q) return true;
+  const haystack = (p.symptome + ' ' + p.motsClefs.join(' ') + ' ' + p.causeProbable + ' ' + p.categorie).toLowerCase();
+  return q.split(/\s+/).every(word => haystack.includes(word));
+}
+
+function filterPannes(){
+  return PANNES.filter(p => {
+    if(state.vehicule !== 'tous' && !p.vehicule.includes(state.vehicule)) return false;
+    if(state.categorie !== 'toutes' && p.categorie !== state.categorie) return false;
+    if(!matchesQuery(p, state.query)) return false;
+    return true;
+  });
+}
+
+function graviteLabel(g){
+  return g === 'élevée' ? 'Urgent' : g === 'moyenne' ? 'À traiter' : 'Mineur';
+}
+
+function renderResults(){
+  const results = filterPannes();
+  const wrap = document.getElementById('results');
+  const count = document.getElementById('count');
+  count.textContent = results.length + ' panne(s) trouvée(s)';
+
+  if(results.length === 0){
+    wrap.innerHTML = `<div class="empty">Aucune panne ne correspond.<br>Essaie un autre mot : "bruit", "fumée", "voyant", "vibration"…</div>`;
+    return;
+  }
+
+  wrap.innerHTML = results.map(p => `
+    <div class="card" onclick="openDetail('${p.id}')">
+      <div class="card-top">
+        <div>
+          <div class="card-id">${p.id} · ${p.categorie}</div>
+          <div class="card-title">${p.symptome}</div>
+        </div>
+        <div class="gauge g-${p.gravite}">
+          <div class="gauge-dot"></div>
+          <div class="gauge-label">${graviteLabel(p.gravite)}</div>
+        </div>
+      </div>
+      <div class="card-meta">
+        ${p.vehicule.map(v => `<span class="tag">${v}</span>`).join('')}
+        ${p.premium && !isPremium() ? '<span class="tag tag-premium">⭐ Premium</span>' : ''}
+      </div>
+    </div>
+  `).join('');
+  applyPremiumVisibility();
+  loadAds();
+}
+
+function openDetail(id){
+  const p = PANNES.find(x => x.id === id);
+  if(!p) return;
+  checkedSteps[id] = checkedSteps[id] || new Array(p.etapes.length).fill(false);
+
+  const locked = p.premium && !isPremium();
+
+  const content = document.getElementById('detail-content');
+  content.innerHTML = `
+    <div class="detail-head">
+      <div class="detail-id">${p.id} · ${p.categorie} ${p.premium ? '⭐' : ''}</div>
+      <div class="detail-title">${p.symptome}</div>
+      <div class="detail-meta">
+        <div class="gauge g-${p.gravite}"><div class="gauge-dot"></div><div class="gauge-label">${graviteLabel(p.gravite)}</div></div>
+        ${p.vehicule.map(v => `<span class="tag">${v}</span>`).join('')}
+      </div>
+    </div>
+
+    <div class="section-label">Cause probable</div>
+    <div class="cause-box">${p.causeProbable}</div>
+
+    ${locked ? `
+      <div class="locked-box">
+        <div class="locked-title">⭐ Diagnostic Premium</div>
+        <p>La liste des outils, les étapes de réparation détaillées et la vidéo sont réservées aux membres Premium.</p>
+        <button class="premium-btn" onclick="goPremium()">Débloquer MECA_IA Premium</button>
+      </div>
+    ` : `
+      <div class="section-label">Outils nécessaires</div>
+      <div class="tools-list">
+        ${p.outils.map(o => `<div class="tool-chip">${o}</div>`).join('')}
+      </div>
+
+      <div class="section-label">Étapes de réparation</div>
+      <ul class="steps" id="steps-${p.id}">
+        ${p.etapes.map((e, i) => `
+          <li class="step" data-idx="${i}" onclick="toggleStep('${p.id}', ${i})">
+            <div class="step-num">${i+1}</div>
+            <div class="step-text">${e}</div>
+          </li>
+        `).join('')}
+      </ul>
+      <div class="progress-bar"><div class="progress-fill" id="progress-${p.id}"></div></div>
+
+      <div class="ad-slot" id="adSlotDetail">
+        <ins class="adsbygoogle" style="display:block;width:100%"
+             data-ad-client="ca-pub-1725688160453985"
+             data-ad-slot="1111111111"
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+      </div>
+
+      <div class="section-label">Tutoriel vidéo</div>
+      <div class="video-box" id="video-${p.id}">
+        ${p.videoUrl ? videoEmbed(p.videoUrl) : 'Aucune vidéo associée pour le moment.'}
+        <div class="video-link-row">
+          <input type="text" id="videoinput-${p.id}" placeholder="Coller un lien YouTube ici">
+          <button onclick="setVideo('${p.id}')">Associer</button>
+        </div>
+      </div>
+    `}
+  `;
+
+  if(!locked) updateProgress(p.id);
+  document.getElementById('list-view').classList.add('hidden');
+  document.getElementById('detail').classList.add('open');
+  window.scrollTo(0,0);
+  applyPremiumVisibility();
+  loadAds();
+}
+
+function videoEmbed(url){
+  const idMatch = url.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/);
+  if(idMatch){
+    return `<iframe src="https://www.youtube.com/embed/${idMatch[1]}" allowfullscreen></iframe>`;
+  }
+  return `<a href="${url}" target="_blank" style="color:var(--orange)">${url}</a>`;
+}
+
+function setVideo(id){
+  const input = document.getElementById('videoinput-' + id);
+  const url = input.value.trim();
+  if(!url) return;
+  const p = PANNES.find(x => x.id === id);
+  p.videoUrl = url;
+  document.getElementById('video-' + id).innerHTML =
+    videoEmbed(url) + `<div class="video-link-row"><input type="text" id="videoinput-${id}" placeholder="Coller un lien YouTube ici"><button onclick="setVideo('${id}')">Associer</button></div>`;
+}
+
+function toggleStep(id, idx){
+  checkedSteps[id][idx] = !checkedSteps[id][idx];
+  const li = document.querySelector(`#steps-${id} [data-idx="${idx}"]`);
+  li.classList.toggle('done', checkedSteps[id][idx]);
+  updateProgress(id);
+}
+
+function updateProgress(id){
+  const arr = checkedSteps[id];
+  const done = arr.filter(Boolean).length;
+  const pct = Math.round((done / arr.length) * 100);
+  const fill = document.getElementById('progress-' + id);
+  if(fill) fill.style.width = pct + '%';
+}
+
+function closeDetail(){
+  document.getElementById('detail').classList.remove('open');
+  document.getElementById('list-view').classList.remove('hidden');
+}
+
+renderCatRow();
+renderResults();
+
+// --- PWA : service worker, installation, statut hors-ligne ---
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+let deferredInstallPrompt = null;
+const installBtn = document.getElementById('installBtn');
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  installBtn.classList.add('visible');
+});
+
+installBtn.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installBtn.classList.remove('visible');
+});
+
+window.addEventListener('appinstalled', () => {
+  installBtn.classList.remove('visible');
+});
+
+function updateOfflineBadge(){
+  const badge = document.getElementById('offlineBadge');
+  badge.classList.toggle('visible', !navigator.onLine);
+}
+window.addEventListener('online', updateOfflineBadge);
+window.addEventListener('offline', updateOfflineBadge);
+updateOfflineBadge();
+</script>
+</body>
+</html>
